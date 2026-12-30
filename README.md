@@ -72,9 +72,6 @@ go build -trimpath -o inscriptions .
 
 Le programme lit `DATA` (dossier des données, `/data` par défaut) et `PORT` (`8058` par défaut).
 
-- `partager.ps1` fabrique le paquet ZIP pour Intel, AMD et ARM.
-- `publier.ps1` met ce paquet en ligne sur Docker Hub.
-
 L'image publiée : [ramses0931/inscriptionjelly](https://hub.docker.com/r/ramses0931/inscriptionjelly).
 
 ## Auteur original
