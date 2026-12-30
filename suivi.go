@@ -37,6 +37,7 @@ type Delivery struct {
 type Mailing struct {
 	ID      string      `json:"id"`
 	Subject string      `json:"subject"`
+	Lead    string      `json:"lead,omitempty"` // texte d'aperçu, gardé comme HTML
 	HTML    string      `json:"html,omitempty"` // gardé jusqu'au dernier envoi
 	By      string      `json:"by"`
 	At      time.Time   `json:"at"`
@@ -56,10 +57,23 @@ type tracker struct {
 	err  string
 }
 
+// cleanLead met le texte d'aperçu sur une ligne et refuse ce qui serait coupé.
+func cleanLead(t string) (string, error) {
+	t = strings.Join(strings.Fields(t), " ")
+	if len([]rune(t)) > maxLead {
+		return "", bad("Le texte d'aperçu est trop long : " + strconv.Itoa(maxLead) + " caractères au plus.")
+	}
+	return t, nil
+}
+
 // adminPreview montre une annonce telle que cette personne la recevrait. Rien n'est envoyé ni enregistré.
 func (a *App) adminPreview(m me, w http.ResponseWriter, r *http.Request) (any, error) {
-	var q struct{ ID, Subject, HTML string }
+	var q struct{ ID, Subject, Lead, HTML string }
 	if err := read(r, &q); err != nil {
+		return nil, err
+	}
+	lead, err := cleanLead(q.Lead)
+	if err != nil {
 		return nil, err
 	}
 	l, err := a.jf.users(0)
@@ -75,8 +89,10 @@ func (a *App) adminPreview(m me, w http.ResponseWriter, r *http.Request) (any, e
 			if x := s.Users[u.ID]; x != nil {
 				out["mail"] = x.Mail
 			}
-			sub, inner := compose(s.Settings, out["mail"], q.Subject, cleanRich(q.HTML), map[string]string{"username": u.Name})
-			out["subject"], out["html"] = sub, mailPage(s.Settings, inner)
+			v := map[string]string{"username": u.Name}
+			sub, inner := compose(s.Settings, out["mail"], q.Subject, cleanRich(q.HTML), v)
+			top := leadOf(lead, inner, s.Settings.vars(v))
+			out["subject"], out["lead"], out["html"] = sub, top, mailPage(s.Settings, top, inner)
 		})
 		return out, nil
 	}
@@ -123,14 +139,14 @@ func (a *App) adminMessagePreview(m me, w http.ResponseWriter, r *http.Request) 
 		v = a.welcomeVars(name, c.newExpiry(now, [4]int{}), true)
 	}
 	sub, inner := compose(c, dest, q.Subject, cleanRich(q.HTML), v)
-	return map[string]string{"mail": dest, "subject": sub, "html": mailPage(c, inner)}, nil
+	return map[string]string{"mail": dest, "subject": sub, "html": mailPage(c, "", inner)}, nil
 }
 
 // adminAnnounce met une annonce en file : un mail séparé par personne, envoyé par sender.
 func (a *App) adminAnnounce(m me, w http.ResponseWriter, r *http.Request) (any, error) {
 	var q struct {
-		IDs           []string
-		Subject, HTML string
+		IDs                 []string
+		Subject, Lead, HTML string
 	}
 	if err := read(r, &q); err != nil {
 		return nil, err
@@ -138,6 +154,10 @@ func (a *App) adminAnnounce(m me, w http.ResponseWriter, r *http.Request) (any, 
 	q.Subject = strings.Join(strings.Fields(q.Subject), " ")
 	if q.Subject == "" || strings.TrimSpace(plainRich(q.HTML)) == "" && !strings.Contains(q.HTML, "<img") {
 		return nil, bad("Il manque le sujet ou le message.")
+	}
+	lead, err := cleanLead(q.Lead)
+	if err != nil {
+		return nil, err
 	}
 	l, err := a.jf.users(0)
 	if err != nil {
@@ -147,7 +167,7 @@ func (a *App) adminAnnounce(m me, w http.ResponseWriter, r *http.Request) (any, 
 	for _, id := range q.IDs {
 		want[id] = true
 	}
-	x := &Mailing{ID: token(), Subject: q.Subject, HTML: cleanRich(q.HTML), By: "Par l'administrateur " + m.Name, At: time.Now()}
+	x := &Mailing{ID: token(), Subject: q.Subject, Lead: lead, HTML: cleanRich(q.HTML), By: "Par l'administrateur " + m.Name, At: time.Now()}
 	queued := 0
 	err = a.st.edit(func(s *State) error {
 		for _, u := range l {
@@ -211,7 +231,7 @@ func (a *App) sender(ctx context.Context) {
 // sendNext envoie le plus ancien mail en file. Il est marqué parti avant l'envoi : après une coupure, personne ne le reçoit deux fois.
 func (a *App) sendNext() bool {
 	var d Delivery
-	var sub, body string
+	var sub, body, lead string
 	waiting := false
 	a.st.view(func(s *State) {
 		for _, m := range s.Mailings {
@@ -236,7 +256,7 @@ func (a *App) sendNext() bool {
 					continue
 				}
 				x.State, x.Mail = "attente", s.Users[x.User].Mail
-				d, sub, body = *x, s.Mailings[i].Subject, s.Mailings[i].HTML
+				d, sub, body, lead = *x, s.Mailings[i].Subject, s.Mailings[i].HTML, s.Mailings[i].Lead
 				s.Mailings[i].tidy()
 				return nil
 			}
@@ -251,7 +271,7 @@ func (a *App) sendNext() bool {
 	if d.ID == "" {
 		return false
 	}
-	asked, err := a.mail.sendTracked(d.Mail, sub, body, map[string]string{"username": d.Name}, d.ID)
+	asked, err := a.mail.sendTracked(d.Mail, sub, body, lead, map[string]string{"username": d.Name}, d.ID)
 	if err == nil && asked {
 		return true
 	}
@@ -277,7 +297,7 @@ func (m *Mailing) tidy() {
 			return
 		}
 	}
-	m.HTML = ""
+	m.HTML, m.Lead = "", ""
 }
 
 // stop annule les mails encore en file, de toutes les annonces si id est vide.

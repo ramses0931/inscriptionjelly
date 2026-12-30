@@ -16,7 +16,7 @@ import (
 	_ "golang.org/x/crypto/x509roots/fallback"
 )
 
-const version = "1.3.2"
+const version = "1.4.0"
 
 var buildID = fmt.Sprint(time.Now().Unix())
 

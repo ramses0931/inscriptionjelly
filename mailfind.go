@@ -244,7 +244,7 @@ func (m *Mailer) setup(c Settings, mail, pass, to string) (Settings, string, err
 	x := *m
 	x.st = &Store{key: m.st.key, s: &State{Settings: c, Secrets: map[string]string{"smtp": m.st.seal(pass)}}}
 	subject, inner := compose(c, to, "Mail d'essai", essai, nil)
-	if _, err = x.deliver(c, to, buildMail(c, to, subject, inner, token()), ""); err != nil {
+	if _, err = x.deliver(c, to, buildMail(c, to, subject, "", inner, token()), ""); err != nil {
 		logf("configuration des mails : %v", err)
 		return c, "", bad(strings.TrimSuffix(whyMail(p, err), ".") + ".")
 	}

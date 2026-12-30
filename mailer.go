@@ -37,12 +37,12 @@ func (m *Mailer) addr(host string, port int) string {
 
 // send envoie un message mis en forme. vars remplace les informations entre accolades.
 func (m *Mailer) send(to, subject, body string, vars map[string]string) error {
-	_, err := m.sendTracked(to, subject, body, vars, "")
+	_, err := m.sendTracked(to, subject, body, "", vars, "")
 	return err
 }
 
-// sendTracked : avec un identifiant, un avis de remise est demandé. Répond si le serveur d'envoi sait le faire.
-func (m *Mailer) sendTracked(to, subject, body string, vars map[string]string, id string) (bool, error) {
+// sendTracked : annonce, avec son texte d'aperçu. Avec un identifiant, un avis de remise est demandé. Répond si le serveur d'envoi sait le faire.
+func (m *Mailer) sendTracked(to, subject, body, lead string, vars map[string]string, id string) (bool, error) {
 	var c Settings
 	m.st.view(func(s *State) { c = s.Settings })
 	if c.SMTPHost == "" {
@@ -56,7 +56,10 @@ func (m *Mailer) sendTracked(to, subject, body string, vars map[string]string, i
 		return false, errors.New("L'adresse mail n'est pas valide.")
 	}
 	subject, inner := compose(c, to, subject, body, vars)
-	msg := buildMail(c, to, subject, inner, or(id, token()))
+	if id != "" {
+		lead = leadOf(lead, inner, c.vars(vars))
+	}
+	msg := buildMail(c, to, subject, lead, inner, or(id, token()))
 	asked, err := m.deliver(c, to, msg, id)
 	if err != nil {
 		logf("envoi de mail : %v", err)
@@ -72,6 +75,20 @@ func compose(c Settings, to, subject, body string, vars map[string]string) (stri
 		vars["address"] = to
 	}
 	return strings.Join(strings.Fields(fill(subject, vars)), " "), renderRich(body, vars)
+}
+
+const maxLead = 150 // les messageries en montrent rarement plus
+
+// leadOf donne le texte affiché sous le sujet dans la boîte de réception : celui choisi, sinon le début du message.
+func leadOf(lead, inner string, vars map[string]string) string {
+	if lead = strings.Join(strings.Fields(fill(lead, vars)), " "); lead != "" {
+		return lead
+	}
+	lead = strings.Join(strings.Fields(plainRich(inner)), " ")
+	if r := []rune(lead); len(r) > maxLead {
+		lead = strings.TrimSpace(string(r[:maxLead-1])) + "…"
+	}
+	return lead
 }
 
 func shortErr(err error) string {
@@ -178,7 +195,7 @@ func (a *loginAuth) Next(_ []byte, more bool) ([]byte, error) {
 	return nil, errors.New("échange inattendu")
 }
 
-func buildMail(c Settings, to, subject, inner, id string) []byte {
+func buildMail(c Settings, to, subject, lead, inner, id string) []byte {
 	var b bytes.Buffer
 	_, dom, _ := strings.Cut(c.FromMail, "@")
 	bd := "b" + token()
@@ -204,7 +221,7 @@ func buildMail(c Settings, to, subject, inner, id string) []byte {
 	if c.Footer != "" {
 		foot = "\n\n" + c.Footer
 	}
-	for _, p := range [][2]string{{"plain", plainRich(inner) + foot + "\n"}, {"html", mailPage(c, inner)}} {
+	for _, p := range [][2]string{{"plain", plainRich(inner) + foot + "\n"}, {"html", mailPage(c, lead, inner)}} {
 		b.WriteString("\r\n--" + bd + "\r\nContent-Type: text/" + p[0] + "; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n")
 		q := quotedprintable.NewWriter(&b)
 		q.Write([]byte(p[1]))
@@ -217,7 +234,8 @@ func buildMail(c Settings, to, subject, inner, id string) []byte {
 var blockOpen = regexp.MustCompile(`<(p|h1|h2|h3|ul|ol)(?: style="([^"]*)")?>`)
 
 // mailPage : tableaux et bgcolor, seuls fonds pleins fiables dans Outlook. Gris autour, bloc noir d'un seul tenant.
-func mailPage(c Settings, inner string) string {
+// lead, invisible dans le mail ouvert, passe avant le nom du serveur dans la boîte de réception.
+func mailPage(c Settings, lead, inner string) string {
 	const font, grey, black = "font-family: 'Segoe UI', Arial, sans-serif;", "#262626", "#101010"
 	size := map[string]string{"h1": "font-size: 28px; line-height: 1.2; ", "h2": "font-size: 23px; line-height: 1.2; ", "h3": "font-size: 19px; line-height: 1.2; "}
 	inner = blockOpen.ReplaceAllStringFunc(inner, func(t string) string {
@@ -235,9 +253,12 @@ func mailPage(c Settings, inner string) string {
 	row := func(bg, pad, css, h string) string {
 		return `<tr><td bgcolor="` + bg + `" style="background-color: ` + bg + `; padding: ` + pad + `; ` + font + ` ` + css + `">` + h + "</td></tr>\n"
 	}
+	if lead != "" { // les espaces invisibles repoussent la suite du mail hors de l'aperçu
+		lead = `<div style="display: none; mso-hide: all; max-height: 0; max-width: 0; overflow: hidden; opacity: 0; font-size: 1px; line-height: 1px; color: ` + grey + `">` + html.EscapeString(lead) + strings.Repeat(" &#847;&zwnj;&nbsp;", maxLead) + "</div>\n"
+	}
 	return `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="dark"><title>` + html.EscapeString(c.ServerName) + `</title></head><body bgcolor="` + grey + `" style="margin: 0; padding: 0; background-color: ` + grey + `">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="` + grey + `" style="background-color: ` + grey + `"><tr><td align="center" style="padding: 24px 16px">
+` + lead + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="` + grey + `" style="background-color: ` + grey + `"><tr><td align="center" style="padding: 24px 16px">
 <table role="presentation" width="680" cellpadding="0" cellspacing="0" border="0" style="width: 100%; max-width: 680px; table-layout: fixed; text-align: left">
 ` + row(grey, "0 24px 16px", "font-size: 24px; font-weight: bold; color: #f2f2f2", html.EscapeString(c.ServerName)) +
 		row(black, "28px 24px 12px", "font-size: 16px; line-height: 1.5; color: #f2f2f2", inner) +

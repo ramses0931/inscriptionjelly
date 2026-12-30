@@ -80,6 +80,7 @@ type Profile struct {
 type Template struct {
 	Name    string `json:"name"`
 	Subject string `json:"subject"`
+	Lead    string `json:"lead,omitempty"`
 	HTML    string `json:"html"`
 }
 

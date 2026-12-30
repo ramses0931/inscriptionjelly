@@ -236,7 +236,7 @@ func convert(s *State, d *jfago.Data, list []JUser) {
 		}
 	}
 	for _, t := range d.Templates {
-		s.Templates = append(s.Templates, &Template{t.Name, t.Subject, markdownHTML(t.Message)})
+		s.Templates = append(s.Templates, &Template{Name: t.Name, Subject: t.Subject, HTML: markdownHTML(t.Message)})
 	}
 	kinds := [][2]string{{"Création de compte", "Compte créé : "}, {"Suppression de compte", "Compte supprimé : "}, {"Compte désactivé", "Compte désactivé : "}, {"Compte activé", "Compte réactivé : "}, {"", "Contact lié : "}, {"", "Contact délié : "}, {"Mot de passe changé", "Mot de passe changé : "}, {"Réinitialisation du mot de passe", "Mot de passe réinitialisé : "}, {"Invitation créée", "Invitation créée : "}, {"Invitation supprimée ou expirée", "Invitation supprimée ou expirée : "}}
 	who := func(id string) string {

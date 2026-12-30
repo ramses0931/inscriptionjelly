@@ -85,8 +85,8 @@ func (a *App) adminRoutes(m *http.ServeMux) {
 
 	on("POST /api/admin/templates", func(m me, w http.ResponseWriter, r *http.Request) (any, error) {
 		var q struct {
-			Name, Subject, HTML string
-			Delete              bool
+			Name, Subject, Lead, HTML string
+			Delete                    bool
 		}
 		if err := read(r, &q); err != nil {
 			return nil, err
@@ -94,6 +94,10 @@ func (a *App) adminRoutes(m *http.ServeMux) {
 		q.Name = strings.TrimSpace(q.Name)
 		if q.Name == "" || len(q.Name) > 80 {
 			return nil, bad("Donne un nom au modèle.")
+		}
+		lead, err := cleanLead(q.Lead)
+		if err != nil {
+			return nil, err
 		}
 		return nil, a.st.edit(func(s *State) error {
 			l := []*Template{}
@@ -103,7 +107,7 @@ func (a *App) adminRoutes(m *http.ServeMux) {
 				}
 			}
 			if !q.Delete {
-				l = append(l, &Template{q.Name, strings.TrimSpace(q.Subject), cleanRich(q.HTML)})
+				l = append(l, &Template{q.Name, strings.TrimSpace(q.Subject), lead, cleanRich(q.HTML)})
 			}
 			s.Templates = l
 			return nil

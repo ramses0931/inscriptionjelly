@@ -575,11 +575,38 @@ func TestMessagePreview(t *testing.T) {
 	if n != 0 {
 		t.Fatal("un aperçu a envoyé un mail")
 	}
-	e.announce(c, "x", "<p>Salut {serverName}</p>", "lea")
+	if err := e.a.mail.send("lea@exemple.fr", "x", "<p>Salut {serverName}</p>", nil); err != nil {
+		t.Fatal(err)
+	}
 	if m := e.sm.all(); len(m) != 1 || !strings.Contains(strings.ReplaceAll(body(m[0]), "\r\n", "\n"), strings.ReplaceAll(p["html"].(string), "\r\n", "\n")) {
 		t.Fatal("la mise en page diffère du mail reçu")
 	}
 	if code, _ = (&cli{e: e, ip: "9.9.9.8"}).do("POST", "admin/messages/preview", M{"key": "UserEnabled", "html": "<p>x</p>"}); code != 401 {
 		t.Fatal(code)
+	}
+}
+
+// Le texte d'aperçu passe avant le nom du serveur ; sans lui, c'est le début du message.
+func TestAnnounceLead(t *testing.T) {
+	c := Settings{ServerName: "MonServeur"}
+	for _, x := range [][3]string{
+		{"12 films  pour {username} <b>", "<p>Bonjour</p>", "12 films pour Léa &lt;b&gt;"},
+		{"", "<h1>Bonjour</h1><p>Voici les films</p>", "Bonjour Voici les films"},
+	} {
+		lead := leadOf(x[0], x[1], map[string]string{"username": "Léa"})
+		_, body, _ := strings.Cut(mailPage(c, lead, x[1]), "<body")
+		at := strings.Index(body, x[2])
+		if at < 0 || at > strings.Index(body, "MonServeur") {
+			t.Errorf("%q : aperçu absent ou après le nom du serveur", x[2])
+		}
+	}
+	if got := leadOf("", "<p>"+strings.Repeat("é", 400)+"</p>", nil); len([]rune(got)) != maxLead {
+		t.Errorf("longueur : %d", len([]rune(got)))
+	}
+	if strings.Contains(mailPage(c, "", "<p>x</p>"), "display: none") {
+		t.Error("les mails automatiques ne doivent pas changer")
+	}
+	if _, err := cleanLead(strings.Repeat("é", maxLead+1)); err == nil {
+		t.Error("texte trop long accepté")
 	}
 }
