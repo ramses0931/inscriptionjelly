@@ -21,7 +21,7 @@ func TestNewer(t *testing.T) {
 
 func TestUpdateNotice(t *testing.T) {
 	e := setup(t)
-	body, code := `{"results":[{"name":"latest"},{"name":"99.2.0"},{"name":"99.10.0"},{"name":"<b>"}]}`, 200
+	body, code := `{"results":[{"name":"latest","digest":"b"},{"name":"99.2.0","digest":"a"},{"name":"99.10.0","digest":"b"},{"name":"99.11.0","digest":"c"},{"name":"<b>","digest":"b"}]}`, 200
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(code)
 		_, _ = w.Write([]byte(body))
@@ -40,12 +40,43 @@ func TestUpdateNotice(t *testing.T) {
 	if u := chef.want(200, "GET", "admin/state", nil)["update"]; u != "99.10.0" {
 		t.Fatal(u)
 	}
-	body = `{"results":[{"name":"latest"},{"name":"` + version + `"},{"name":"0.0.1"}]}`
+	if u := chef.want(200, "GET", "admin/update", nil)["update"]; u != "99.10.0" {
+		t.Fatal(u)
+	}
+	(&cli{e: e, ip: "9.9.9.8"}).want(401, "GET", "admin/update", nil)
+	for _, body = range []string{
+		`{"results":[{"name":"latest","digest":"a"},{"name":"99.0.0","digest":"b"}]}`, // publication en cours
+		`{"results":[{"name":"99.0.0","digest":""}]}`,
+	} {
+		if v, err := latest(context.Background(), srv.URL); v != "" || err != nil {
+			t.Fatal(v, err)
+		}
+	}
+	body = `{"results":[{"name":"latest","digest":"a"},{"name":"` + version + `","digest":"a"},{"name":"0.0.1","digest":"a"}]}`
 	if v, err := latest(context.Background(), srv.URL); v != "" || err != nil {
 		t.Fatal(v, err)
 	}
 	code = 500
 	if _, err := latest(context.Background(), srv.URL); err == nil {
 		t.Fatal("erreur ignorée")
+	}
+}
+
+// La page demande toute seule s'il y a une mise à jour : cela ne doit pas empêcher la session d'expirer.
+func TestUpdateKeepsIdle(t *testing.T) {
+	a, w := newAuth(), httptest.NewRecorder()
+	a.open(w, httptest.NewRequest("GET", "/", nil), "u")
+	at := func(path string) time.Time {
+		r := httptest.NewRequest("GET", path, nil)
+		r.AddCookie(w.Result().Cookies()[0])
+		s, _ := a.get(r, time.Hour)
+		return s.at
+	}
+	for _, s := range a.sessions {
+		s.at = s.at.Add(-time.Minute)
+	}
+	first := at(quietPath)
+	if !at(quietPath).Equal(first) || !at("/api/admin/state").After(first) {
+		t.Fatal("durée d'inactivité mal comptée")
 	}
 }

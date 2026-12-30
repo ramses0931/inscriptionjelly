@@ -33,7 +33,8 @@ func newer(a, b string) bool {
 	return false
 }
 
-// latest rend la version publiée la plus récente, ou "" si celle-ci est à jour.
+// latest rend la version que « latest » désigne sur Docker Hub si elle est plus récente, sinon "".
+// Une version dont l'étiquette « latest » n'a pas encore suivi n'est pas annoncée : le NAS téléchargerait l'ancienne.
 func latest(ctx context.Context, url string) (string, error) {
 	c, end := context.WithTimeout(ctx, 20*time.Second)
 	defer end()
@@ -50,13 +51,21 @@ func latest(ctx context.Context, url string) (string, error) {
 	if res.StatusCode != 200 {
 		return "", errors.New("réponse " + res.Status)
 	}
-	var q struct{ Results []struct{ Name string } }
+	var q struct {
+		Results []struct{ Name, Digest string }
+	}
 	if err = json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&q); err != nil {
 		return "", err
 	}
+	ready := ""
+	for _, t := range q.Results {
+		if t.Name == "latest" {
+			ready = t.Digest
+		}
+	}
 	best := version
 	for _, t := range q.Results {
-		if newer(t.Name, best) {
+		if ready != "" && t.Digest == ready && newer(t.Name, best) {
 			best = t.Name
 		}
 	}
@@ -66,13 +75,21 @@ func latest(ctx context.Context, url string) (string, error) {
 	return best, nil
 }
 
-// updates cherche une nouvelle version au démarrage puis deux fois par jour. Sans Internet, le logiciel marche normalement.
+// Rythme choisi : un contrôle au démarrage, un autre 12 heures après, puis toutes les 5 heures.
+const firstCheck, nextChecks = 12 * time.Hour, 5 * time.Hour
+
+// updates cherche une nouvelle version au démarrage puis à ce rythme. Sans Internet, le logiciel marche normalement.
 func (a *App) updates(ctx context.Context, url string) {
+	down, wait := false, firstCheck
 	for {
 		v, err := latest(ctx, url)
 		if err != nil {
-			logf("recherche de mise à jour impossible : %v", err)
+			if !down && ctx.Err() == nil { // une seule ligne par panne dans le journal
+				logf("recherche de mise à jour impossible : %v", err)
+			}
+			down = true
 		} else {
+			down = false
 			if old, _ := a.update.Swap(v).(string); v != "" && v != old {
 				logf("nouvelle version disponible : %s", v)
 			}
@@ -80,7 +97,8 @@ func (a *App) updates(ctx context.Context, url string) {
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(12 * time.Hour):
+		case <-time.After(wait):
 		}
+		wait = nextChecks
 	}
 }

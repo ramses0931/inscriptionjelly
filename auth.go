@@ -147,6 +147,9 @@ func (a *Auth) success(ip, name string) {
 	}
 }
 
+// quietPath est appelé tout seul par une page ouverte : il ne prolonge pas la session.
+const quietPath = "/api/admin/update"
+
 // open crée une session et pose le cookie.
 func (a *Auth) open(w http.ResponseWriter, r *http.Request, user string) {
 	t := token() + token()
@@ -174,7 +177,9 @@ func (a *Auth) get(r *http.Request, idle time.Duration) (*Session, string) {
 		delete(a.sessions, k)
 		return nil, ""
 	}
-	s.at = now
+	if r.URL.Path != quietPath {
+		s.at = now
+	}
 	x := *s
 	return &x, k
 }

@@ -24,6 +24,10 @@ func (a *App) adminRoutes(m *http.ServeMux) {
 	}
 
 	on("GET /api/admin/state", a.adminState)
+	on("GET "+quietPath, func(m me, w http.ResponseWriter, r *http.Request) (any, error) {
+		up, _ := a.update.Load().(string)
+		return map[string]string{"update": up}, nil
+	})
 	on("POST /api/admin/confirm", func(m me, w http.ResponseWriter, r *http.Request) (any, error) {
 		var q struct{ Password string }
 		if err := read(r, &q); err != nil {

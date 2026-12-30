@@ -40,7 +40,7 @@ class Admin extends Vue {
     let hide = []; try { const l = JSON.parse(localStorage.getItem('colonnes')); if (Array.isArray(l)) hide = COLS.map((c) => c[0]).filter((n) => l.includes(n)); } catch (e) {}
     let majOff = ''; try { majOff = localStorage.getItem('majOff') || ''; } catch (e) {}
     this.state = { hide, majOff, d: null, tab: 'accounts', menu: '', sect: 'general', theme, toast: 'Chargement…', q: '', flt: '', showF: false, sort: 'name', rev: false, sel: {}, aq: '', kind: '', desc: true, more: 200, mails: null, mailErr: '', openMail: {}, sq: '', vals: {}, dlg: null, form: {}, openInv: {}, c: FRESH };
-    let turn = 0; setInterval(() => { turn++; if ((turn % 6 === 0 || (this.state.mails || []).some((m) => m.to.some((t) => t.state === 'file'))) && this.state.tab === 'activity' && this.state.kind === '@mails' && !this.state.dlg && !document.hidden) this.loadMails(); }, 5000);
+    let turn = 0; setInterval(() => { turn++; if ((turn % 6 === 0 || (this.state.mails || []).some((m) => m.to.some((t) => t.state === 'file'))) && this.state.tab === 'activity' && this.state.kind === '@mails' && !this.state.dlg && !document.hidden) this.loadMails(); if (turn % 12 === 0) this.checkUpdate(); }, 5000);
     this.load(); addEventListener('focus', () => { if (!this.busy && !this.state.dlg && Date.now() - this.at > 15000) this.load(); });
   }
   async load(toast, fresh) {
@@ -49,6 +49,8 @@ class Admin extends Vue {
       this.setState((s) => ({ d, toast: toast ?? (s.d ? s.toast : ''), sel: Object.fromEntries(d.users.filter((u) => s.sel[u.ID]).map((u) => [u.ID, true])) })); document.title = d.settings.serverName + ' - Administration';
     } catch (e) { this.fail(e); }
   }
+  // Page laissée ouverte : une erreur ou une session finie est ignorée, pour ne pas interrompre l'utilisateur.
+  async checkUpdate() { if (!this.state.d || this.state.dlg || this.busy || document.hidden) return; try { const { update } = await api('admin/update'); if (this.state.d.update !== update && !this.state.dlg) this.setState((s) => ({ d: { ...s.d, update } })); } catch (e) {} }
   async loadMails(check) { try { const j = await api('admin/mailings', check ? {} : undefined); this.setState((s) => ({ mails: j.mailings, mailErr: j.error, toast: check ? 'Journal actualisé.' : s.toast })); } catch (e) { this.fail(e); } }
   fail(e) { if (e.code === 401) location.href = '/connexion'; else this.setState({ toast: e.message }); }
   say(toast) { this.setState({ toast }); }
