@@ -6,7 +6,7 @@
 
 <template data-if="maj"><section class="maj w" role="region" aria-label="Mise à jour disponible">
   <p><strong>Mise à jour disponible : version {{ maj }}</strong><br>Tu utilises la version {{ majNow }}. Tes données sont gardées.</p>
-  <div class="w"><a class="b go" href="/aide#mise-a-jour" target="_blank">Comment mettre à jour</a><button class="b" onClick="{{ majLater }}">Plus tard</button></div>
+  <div class="w"><a class="b go" href="/aide#mise-a-jour" target="_blank">Comment mettre à jour</a><button class="b" onClick="{{ open.updates }}">Nouveautés</button><button class="b" onClick="{{ majLater }}">Plus tard</button></div>
 </section></template>
 
 <div class="w" style="justify-content: space-between">
@@ -121,7 +121,7 @@
 <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
   <aside class="card side" style="flex: 1 1 250px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
     <label><span class="m">Rechercher un réglage</span><input class="f" type="search" value="{{ sq }}" onChange="{{ setSq }}" placeholder="Ex. mot de passe, port"></label>
-    <div class="w"><button class="b" onClick="{{ open.about }}">À propos</button><button class="b" onClick="{{ open.customize }}">Messages</button><button class="b" onClick="{{ open.reference }}">Modèle par défaut</button><button class="b" onClick="{{ open.backups }}">Sauvegardes</button></div>
+    <div class="w"><button class="b" onClick="{{ open.about }}">À propos</button><button class="b {{ updSt }}" aria-label="{{ updAria }}" onClick="{{ open.updates }}">Mises à jour</button><button class="b" onClick="{{ open.customize }}">Messages</button><button class="b" onClick="{{ open.reference }}">Modèle par défaut</button><button class="b" onClick="{{ open.backups }}">Sauvegardes</button></div>
     <template data-for="side" data-as="g">
       <div style="display: flex; flex-direction: column; gap: 2px"><template data-if="g.head"><strong style="padding: 10px 12px 2px; color: var(--mut); font-size: 15px">{{ g.n }}</strong></template>
       <template data-for="g.items" data-as="s"><button onClick="{{ s.go }}" aria-current="{{ s.cur }}" style="min-height: 44px; border: 0; border-radius: 10px; text-align: left; padding: 6px 12px; background: {{ s.bg }}; color: {{ s.fg }}">{{ s.n }}</button></template></div>
@@ -167,6 +167,7 @@
     </div></div>
     
     <div class="rws"><template data-for="D.rows" data-as="r"><div class="row"><div style="flex: 1 1 240px"><strong>{{ r.n }}</strong><p class="m">{{ r.h }}</p></div><div class="w"><template data-for="r.acts" data-as="a"><button class="b" onClick="{{ a.go }}">{{ a.n }}</button></template></div></div></template></div>
+    <template data-if="D.newsOn"><section aria-label="Nouveautés" style="border-top: 1px solid var(--ln); padding-top: 14px"><h3>{{ D.newsTitle }}</h3><p class="m" role="status">{{ D.newsNote }}</p><template data-for="D.news" data-as="g"><div style="margin-top: 12px"><strong>{{ g.name }}</strong><ul style="margin: 6px 0 0; padding-left: 22px"><template data-for="g.items" data-as="i"><li style="margin-top: 6px"><strong>{{ i.title }}</strong>{{ i.text }}</li></template></ul></div></template></section></template>
     <template data-if="D.link"><p><a href="{{ D.link }}" target="_blank" rel="noopener">{{ D.linkText }}</a></p></template>
     <template data-if="D.mail"><mail-view html="{{ D.mail }}"></mail-view></template>
     <template data-if="D.todo"><p role="status" style="color: var(--hot); font-weight: 600">{{ D.todo }}</p></template>

@@ -2,6 +2,12 @@
 
 La version la plus récente est en haut. Tes données sont gardées à chaque mise à jour.
 
+## 1.5.0 (30/12/2026)
+
+**Nouveau**
+- **Vérifier les mises à jour quand tu veux** : Réglages > Mises à jour. Cela marche aussi après avoir fermé le message vert avec « Plus tard ». Le bouton devient vert quand une nouvelle version est disponible.
+- **Lire les nouveautés avant d'installer** : le logiciel affiche la liste des améliorations de la version à télécharger.
+
 ## 1.4.0 (30/12/2026)
 
 **Nouveau**

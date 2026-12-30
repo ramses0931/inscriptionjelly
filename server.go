@@ -27,6 +27,8 @@ type App struct {
 	track  tracker
 	homeAt time.Time     // dernière lecture des écrans d'accueil à donner
 	pause  time.Duration // entre deux mails d'annonce
+	tags   string        // adresse de la liste des versions publiées
+	notes  string        // adresse des notes de version
 	update atomic.Value  // version plus récente publiée ; vide : à jour
 }
 

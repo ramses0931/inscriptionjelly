@@ -16,7 +16,7 @@ import (
 	_ "golang.org/x/crypto/x509roots/fallback"
 )
 
-const version = "1.4.0"
+const version = "1.5.0"
 
 var buildID = fmt.Sprint(time.Now().Unix())
 
@@ -92,7 +92,9 @@ func run(ctx context.Context, data, imp, addr string) error {
 	go a.daemon(ctx)
 	go a.sender(ctx)
 	go a.watch(ctx)
-	go a.updates(ctx, env("MAJ_ADRESSE", tagsURL))
+	a.tags = env("MAJ_ADRESSE", tagsURL)
+	a.notes = env("NOTES_ADRESSE", notesURL)
+	go a.updates(ctx)
 	srv := &http.Server{Addr: addr, Handler: a.routes(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 120 * time.Second, IdleTimeout: 90 * time.Second, MaxHeaderBytes: 32 << 10}
 	go func() {
 		<-ctx.Done()

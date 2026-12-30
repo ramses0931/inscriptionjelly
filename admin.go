@@ -24,6 +24,8 @@ func (a *App) adminRoutes(m *http.ServeMux) {
 	}
 
 	on("GET /api/admin/state", a.adminState)
+	on("GET "+quietPath+"/news", a.adminNews)
+	on("POST "+quietPath, a.adminCheckUpdate)
 	on("GET "+quietPath, func(m me, w http.ResponseWriter, r *http.Request) (any, error) {
 		up, _ := a.update.Load().(string)
 		return map[string]string{"update": up}, nil

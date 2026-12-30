@@ -61,6 +61,8 @@ Toutes tes données sont dans le dossier `data`, créé tout seul dans `inscript
 
 Un message dans l'administration te prévient quand une nouvelle version existe. Pour mettre à jour : dans **Container Manager > Image**, clique sur **Mise à jour disponible** sur la ligne inscriptionjelly. Si DSM ne la propose pas encore : **Projet > inscriptionjelly > Arrêt**, puis **Action > Créer**. Tes données restent en place.
 
+Ce qui change dans chaque version : [NOUVEAUTES.md](NOUVEAUTES.md).
+
 ## Compiler et tester
 
 Il faut Go 1.27 ou plus récent. Les pages web sont incluses dans le programme : rien d'autre à installer.

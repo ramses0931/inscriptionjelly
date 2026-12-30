@@ -32,6 +32,9 @@ jobs:
           gh api "repos/$GH_REPO/contents/NOUVEAUTES.md?ref=$TAG" -H 'Accept: application/vnd.github.raw' |
             tr -d '\r' | awk -v v="$v" '/^## /{ok=($2==v);next} ok' > note.md
           grep -q '[^[:space:]]' note.md || { echo "::error::Il manque la note de la version $v dans NOUVEAUTES.md"; exit 1; }
+          jour=$(gh api "repos/$GH_REPO/contents/NOUVEAUTES.md?ref=$TAG" -H 'Accept: application/vnd.github.raw' |
+            tr -d '\r' | awk -v v="$v" '/^## / && $2==v {gsub(/[()]/, "", $3); print $3}')
+          if [ -n "$jour" ]; then { printf 'Version publiée le %s.\n' "$jour"; cat note.md; } > note2.md; mv note2.md note.md; fi
           printf '\n---\nImage Docker : `%s:%s`\n' "$GH_REPO" "$v" >> note.md
           echo "V=$v" >> "$GITHUB_ENV"
 

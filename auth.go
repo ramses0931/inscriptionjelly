@@ -177,7 +177,7 @@ func (a *Auth) get(r *http.Request, idle time.Duration) (*Session, string) {
 		delete(a.sessions, k)
 		return nil, ""
 	}
-	if r.URL.Path != quietPath {
+	if r.Method != "GET" || r.URL.Path != quietPath {
 		s.at = now
 	}
 	x := *s
