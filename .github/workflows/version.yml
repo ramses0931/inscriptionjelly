@@ -1,0 +1,51 @@
+# À chaque étiquette vX.Y.Z : crée la Release avec sa note et copie l'image de Docker Hub dans Packages.
+# L'image X.Y.Z doit déjà être sur Docker Hub.
+name: Version
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: version
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+      ACTEUR: ${{ github.actor }}
+    steps:
+      - name: Lire la note de la version
+        run: |
+          set -euo pipefail
+          v="${TAG#v}"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh api "repos/$GH_REPO/contents/NOUVEAUTES.md?ref=$TAG" -H 'Accept: application/vnd.github.raw' |
+            tr -d '\r' | awk -v v="$v" '/^## /{ok=($2==v);next} ok' > note.md
+          grep -q '[^[:space:]]' note.md || { echo "::error::Il manque la note de la version $v dans NOUVEAUTES.md"; exit 1; }
+          printf '\n---\nImage Docker : `%s:%s`\n' "$GH_REPO" "$v" >> note.md
+          echo "V=$v" >> "$GITHUB_ENV"
+
+      - name: Copier l'image dans Packages
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTEUR" --password-stdin
+          docker buildx imagetools create -t "ghcr.io/$GH_REPO:$V" -t "ghcr.io/$GH_REPO:latest" "docker.io/$GH_REPO:$V"
+
+      - name: Créer la Release
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --title "InscriptionJelly $V" --notes-file note.md --latest
+          else
+            gh release create "$TAG" --verify-tag --title "InscriptionJelly $V" --notes-file note.md --latest
+          fi
