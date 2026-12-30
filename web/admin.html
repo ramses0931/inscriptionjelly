@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Administration</title><link rel="icon" href="/web/logo.png"><link rel="stylesheet" href="/web/admin.css"></head>
+<body><div id="app"></div><noscript>Cette page a besoin de JavaScript.</noscript>
+<template id="tpl">
+<div class="{{ root }}" style="min-height: 100vh; background: var(--bg); color: var(--ink); font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.45; padding: 20px max(16px, calc((100% - 1280px) / 2)) 48px; display: flex; flex-direction: column; gap: 18px">
+
+<template data-if="maj"><section class="maj w" role="region" aria-label="Mise à jour disponible">
+  <p><strong>Mise à jour disponible : version {{ maj }}</strong><br>Tu utilises la version {{ majNow }}. Tes données sont gardées.</p>
+  <div class="w"><a class="b go" href="/aide#mise-a-jour" target="_blank">Comment mettre à jour</a><button class="b" onClick="{{ majLater }}">Plus tard</button></div>
+</section></template>
+
+<div class="w" style="justify-content: space-between">
+  <div class="w" style="min-height: 88px"><template data-if="logo"><img src="{{ logo }}" alt="{{ srv }}" width="153" height="88" style="display: block; object-fit: contain; object-position: left"></template><template data-if="srvText"><strong style="font: 600 30px 'Familjen Grotesk', sans-serif">{{ srvText }}</strong></template></div>
+  <div class="w"><span class="m">{{ meName }}</span><button class="b" onClick="{{ flipTheme }}">{{ themeText }}</button><a href="/mon-compte" style="padding: 10px">Mon compte</a><button class="b no" onClick="{{ logout }}">Se déconnecter</button></div>
+</div>
+
+<nav aria-label="Onglets" class="w">
+  <template data-for="tabs" data-as="n"><button onClick="{{ n.go }}" aria-current="{{ n.cur }}" style="min-height: 58px; padding: 0 26px; border: 1px solid var(--ln); border-radius: 29px; font-family: 'Familjen Grotesk', sans-serif; font-size: clamp(22px, 2.600vw, 34px); font-weight: 500; background: {{ n.bg }}; color: {{ n.fg }}">{{ n.label }}</button></template>
+  <button id="aide" class="b" style="margin-left: auto" aria-expanded="{{ helpOn }}" onClick="{{ flipHelp }}">Aide</button>
+</nav>
+<p role="status" style="min-height: 24px; color: var(--ok)">{{ toast }}</p>
+
+<template data-if="v.invites">
+<section class="card">
+  <h2 style="margin-bottom: 14px">{{ invTitle }}</h2>
+  <template data-if="noInv"><p>Aucune invitation en attente. Crée-en une ci-dessous.</p></template>
+  <template data-for="invites" data-as="i">
+    <div style="border-top: 1px solid var(--ln); padding: 14px 0">
+      <div class="w" style="justify-content: space-between">
+        <div style="flex: 1 1 260px"><strong style="font-size: 18px">{{ i.label }}</strong><div class="m">{{ i.line }}</div></div>
+        <div class="w"><button class="b" onClick="{{ i.copy }}">Copier le lien</button><button class="b" onClick="{{ i.send }}">Envoyer</button><button class="b" onClick="{{ i.flip }}" aria-expanded="{{ i.open }}">{{ i.more }}</button></div>
+      </div>
+      <template data-if="i.open">
+      <div class="g" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); padding-top: 18px; gap: 22px">
+        <div><label><strong>Mêmes droits et même interface que</strong><select class="f" value="{{ i.from }}" onChange="{{ i.setFrom }}"><template data-for="i.people" data-as="u"><option value="{{ u.id }}" selected="{{ u.on }}">{{ u.n }}</option></template></select></label><p style="margin-top: 6px; font-size: 15px; color: {{ i.rcol }}">{{ i.rights }}</p></div>
+        <div><strong>Notifier sur</strong><div class="w" style="margin-top: 8px"><button class="b {{ i.s1 }}" aria-pressed="{{ i.n1 }}" onClick="{{ i.f1 }}">L'expiration</button><button class="b {{ i.s2 }}" aria-pressed="{{ i.n2 }}" onClick="{{ i.f2 }}">La création d'un compte</button></div></div>
+        <div><strong>Utilisateurs créés</strong><p>{{ i.used }}</p><p class="m">Créée le {{ i.made }}</p></div>
+        <div><strong>Envoyé à</strong><p>{{ i.sent }}</p><p class="m">Étiquette des comptes : {{ i.ulabel }}</p><p class="m">Durée des comptes : {{ i.acc }}</p></div>
+      </div>
+      <div class="w" style="padding-top: 18px"><button class="b no" onClick="{{ i.del }}">Supprimer l'invitation</button></div>
+      </template>
+    </div>
+  </template>
+</section>
+<section class="card" style="display: flex; flex-direction: column; gap: 20px">
+  <h2>Nouvelle invitation</h2>
+  <template data-if="c.none"><p>Choisis d'abord les droits et l'interface des nouveaux comptes : les bibliothèques visibles, le téléchargement et l'écran d'accueil.</p><div><button class="b go" onClick="{{ open.reference }}">Choisir</button></div></template>
+  <template data-if="c.ready">
+  <template data-if="c.lost"><div class="w"><p style="flex: 1 1 300px; color: var(--hot)">{{ c.lostText }}</p><button class="b" onClick="{{ open.reference }}">Choisir un autre compte</button></div></template>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px 28px; align-items: start">
+    <label>Adresse mail<input class="f" type="email" value="{{ c.to }}" onChange="{{ c.setTo }}" placeholder="Facultatif"><span class="m">Laisse vide pour obtenir un lien à copier.</span></label>
+    <div role="group" aria-label="Valable"><span>Valable</span><div class="w" style="margin-top: 8px"><template data-for="c.lives" data-as="p"><button class="b {{ p.st }}" aria-pressed="{{ p.on }}" onClick="{{ p.go }}">{{ p.n }}</button></template></div></div>
+    <label>Nombre de comptes<input id="uses" class="f" type="{{ c.usesType }}" min="1" value="{{ c.usesText }}" onChange="{{ c.setUses }}" disabled="{{ c.inf }}"><span class="m">Combien de personnes peuvent s'inscrire avec ce lien.</span></label>
+    <div><label>Mêmes droits et même interface que<select id="droits" class="f" value="{{ c.from }}" onChange="{{ c.setFrom }}"><template data-for="c.people" data-as="u"><option value="{{ u.id }}" selected="{{ u.on }}">{{ u.n }}</option></template></select></label><p id="resume-droits" style="margin-top: 6px; font-size: 15px; color: {{ c.rcol }}">{{ c.rights }}</p><p class="m">Un autre choix vaut pour cette invitation seulement.</p></div>
+  </div>
+  <template data-if="c.inf"><p style="color: var(--hot)">Attention : un lien illimité peut être partagé et utilisé abusivement.</p></template>
+  <p id="note-expiration">{{ c.note }}</p>
+  <div class="w"><button class="b" aria-expanded="{{ c.more }}" onClick="{{ c.flipMore }}">{{ c.moreText }}</button><span class="m">{{ c.chosen }}</span></div>
+  <template data-if="c.more">
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px 28px; align-items: start; border-top: 1px solid var(--ln); padding-top: 20px">
+    <label>Nom de l'invitation<input class="f" value="{{ c.label }}" onChange="{{ c.setLabel }}" placeholder="Ex. Cousins de Lyon"><span class="m">Pour la reconnaître dans la liste.</span></label>
+    <label>Étiquette<input class="f" value="{{ c.ulabel }}" onChange="{{ c.setUlabel }}" placeholder="Ex. Famille"><span class="m">Ajoutée aux comptes créés avec cette invitation.</span></label>
+    <div role="group" aria-label="Durée précise de l'invitation"><span>Durée précise de l'invitation</span><div class="g" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 8px"><template data-for="c.durInv" data-as="d"><label>{{ d.n }}<input class="f" type="number" min="0" value="{{ d.v }}" onChange="{{ d.set }}"></label></template></div></div>
+    <div role="group" aria-label="Expiration des comptes créés"><span>Expiration des comptes créés</span><div class="w" style="margin-top: 8px"><button class="b {{ c.stAuto }}" aria-pressed="{{ c.auto }}" onClick="{{ c.setAuto }}">{{ c.autoText }}</button><button class="b {{ c.stExp }}" aria-pressed="{{ c.expOn }}" onClick="{{ c.setExp }}">Délai propre</button></div>
+      <template data-if="c.expOn"><div class="g" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px"><template data-for="c.durUsr" data-as="d"><label>{{ d.n }}<input class="f" type="number" min="0" value="{{ d.v }}" onChange="{{ d.set }}"></label></template></div></template></div>
+    <div role="group" aria-label="Nombre illimité"><span>Nombre illimité de comptes</span><div class="w" style="margin-top: 8px"><button class="b {{ c.stInf }}" role="switch" aria-checked="{{ c.inf }}" onClick="{{ c.flipInf }}">{{ c.infText }}</button></div></div>
+  </div>
+  </template>
+  <div><button class="b go" onClick="{{ c.make }}" style="min-height: 52px; min-width: 220px">{{ c.makeText }}</button></div>
+  </template>
+</section>
+</template>
+
+<template data-if="v.accounts">
+<section class="card" style="display: flex; flex-direction: column; gap: 16px">
+  <div class="w"><h2 style="font-size: 36px; padding-right: 8px">Comptes</h2><button class="b {{ stF }}" onClick="{{ flipFilters }}" aria-expanded="{{ showF }}">Filtres</button><button class="b {{ stC }}" onClick="{{ flipCols }}" aria-expanded="{{ showC }}">Affichage</button>
+    <div style="flex: 1 1 280px; display: flex"><input class="f" type="search" aria-label="Recherche" value="{{ q }}" onChange="{{ setQ }}" placeholder="Recherche" style="margin: 0; border-radius: 10px 0 0 10px"><button class="b" onClick="{{ clear }}" aria-label="Réinitialiser la recherche" style="border-left: 0; border-radius: 0 10px 10px 0"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"></path></svg></button></div>
+    <button class="b" onClick="{{ addUser }}">Ajouter un utilisateur</button><button class="b vi" onClick="{{ refresh }}" aria-label="Actualiser"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"></path></svg></button></div>
+  <template data-if="showF"><div class="w"><template data-for="filters" data-as="p"><button class="b {{ p.st }}" aria-pressed="{{ p.on }}" onClick="{{ p.go }}">{{ p.n }}</button></template></div></template>
+  <template data-if="showC"><div role="group" aria-label="Colonnes affichées"><p class="m" style="margin-bottom: 8px">Colonnes affichées : clique pour masquer ou remettre. Ton choix est gardé sur cet appareil.</p><div class="w"><template data-for="cols" data-as="p"><button class="b {{ p.st }}" aria-pressed="{{ p.on }}" onClick="{{ p.go }}">{{ p.n }}</button></template><template data-if="colsOff"><button class="b" onClick="{{ allCols }}">Tout afficher</button></template></div></div></template>
+  <ul class="leg" aria-label="Légende des couleurs"><li><span style="background: var(--def)"></span>Compte modèle (n'expire jamais)</li><li><span style="background: var(--old)"></span>{{ idle }}</li><li><span style="background: var(--off)"></span>Compte désactivé</li><li><span style="background: var(--hot)"></span>Expire dans moins de 30 jours</li></ul>
+  <p class="m">{{ counter }}</p>
+  <template data-if="hasSel"><div><p class="m" style="margin-bottom: 8px">Actions</p>
+  <div class="w" style="gap: 12px"><template data-for="acts" data-as="a">
+    <div style="position: relative"><button class="b {{ a.c }}" onClick="{{ a.go }}" aria-expanded="{{ a.exp }}">{{ a.n }}<template data-if="a.drop"><svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="margin-left: 10px"><path d="m1 1 5 5 5-5"></path></svg></template></button>
+      <template data-if="a.exp"><div style="position: absolute; z-index: 5; top: 50px; left: 0; width: 240px; background: var(--bg); border: 1px solid var(--bd); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px"><template data-for="a.items" data-as="x"><button class="b {{ x.c }}" onClick="{{ x.go }}">{{ x.n }}</button></template></div></template></div>
+  </template></div></div></template>
+  <div style="overflow-x: auto; border: 1px solid var(--ln); border-radius: 12px; padding: 8px 16px">
+  <table class="t {{ colsCls }}" style="min-width: {{ colsMin }}px">
+    <thead><tr><th scope="col" style="width: 56px"><input type="checkbox" checked="{{ allOn }}" onChange="{{ pickAll }}" aria-label="Tout choisir" style="width: 20px; height: 20px; accent-color: #2f7bf0"></th><th scope="col" aria-sort="{{ ariaName }}"><button class="h" onClick="{{ sortName }}">Nom d'utilisateur <span aria-hidden="true">{{ markName }}</span></button></th><th scope="col" style="width: 8%; text-align: center"><strong>Accès admin</strong></th><th scope="col" style="width: 21%"><strong>Adresse mail</strong></th><th scope="col" style="width: 13%" aria-sort="{{ ariaExp }}"><button class="h" onClick="{{ sortExp }}">Expiration <span aria-hidden="true">{{ markExp }}</span></button></th><th scope="col" style="width: 15%" aria-sort="{{ ariaLast }}"><button class="h" onClick="{{ sortLast }}">Dernière activité <span aria-hidden="true">{{ markLast }}</span></button></th><th scope="col" style="width: 20%"><strong>Droits</strong></th></tr></thead>
+    <tbody>
+    <template data-for="users" data-as="u">
+      <tr class="{{ u.row }}" data-key="{{ u.id }}"><td><input type="checkbox" checked="{{ u.on }}" onChange="{{ u.pick }}" aria-label="{{ u.aria }}" style="width: 20px; height: 20px; accent-color: #2f7bf0"></td><th scope="row"><div style="display: flex; align-items: center; gap: 2px"><button class="i" onClick="{{ u.open }}" style="text-align: left; padding-left: 0; min-width: 0">{{ u.name }}</button><button class="i" onClick="{{ u.eTag }}" aria-label="{{ u.aTag }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 15.500 4.500l3.500 3.500L8.500 18.500H5ZM4 22h16"></path></svg></button><template data-if="u.tag"><span style="background: #e6e8ee; color: #20242c; border-radius: 6px; padding: 5px 10px; font-size: 14px">{{ u.tag }}</span></template><template data-if="u.off"><span style="background: var(--off); color: var(--bg); border-radius: 6px; padding: 5px 10px; font-size: 14px; margin-left: 6px">Désactivé</span></template></div></th><td style="text-align: center"><input type="checkbox" checked="{{ u.adm }}" disabled="{{ u.admFixed }}" title="{{ u.admWhy }}" onChange="{{ u.flipAdm }}" aria-label="{{ u.ariaAdm }}" style="width: 20px; height: 20px; accent-color: #2f7bf0"></td><td><div style="display: flex; align-items: center; gap: 2px"><button class="i" onClick="{{ u.eMail }}" aria-label="{{ u.aMail }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 15 15.500 4.500l3.500 3.500L8.500 18.500H5ZM4 22h16"></path></svg></button><span>{{ u.mail }}</span><button class="i" onClick="{{ u.eCon }}" aria-label="{{ u.aCon }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.500 20.200 7.200v9.600L12 21.500l-8.200-4.700V7.200Z"></path><circle cx="12" cy="12" r="3.200"></circle></svg></button></div></td><td style="color: {{ u.col }}">{{ u.exp }}</td><td>{{ u.last }}</td><td><template data-if="u.jf"><span>Administrateur</span></template><template data-if="u.plain"><button class="i" onClick="{{ u.eRights }}" aria-label="{{ u.aRights }}" title="Modifier les droits" style="display: flex; align-items: center; gap: 8px; text-align: left; padding: 4px 0; line-height: 1.3; font-size: 15px"><span><span style="display: block; text-decoration: underline; text-underline-offset: 3px">{{ u.libs }}</span><span style="display: block; color: {{ u.dlCol }}">{{ u.dl }}</span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 15 15.500 4.500l3.500 3.500L8.500 18.500H5ZM4 22h16"></path></svg></button></template></td></tr>
+    </template>
+    </tbody>
+  </table>
+  </div>
+  <template data-if="noUser"><p>Aucun résultat trouvé.</p></template>
+</section>
+</template>
+
+<template data-if="v.activity">
+<section class="card" style="display: flex; flex-direction: column; gap: 16px">
+  <div class="w" style="align-items: end"><h2 style="flex: 1 1 140px">Activité</h2><label style="flex: 3 1 260px"><span class="m">Recherche</span><input class="f" type="search" value="{{ aq }}" onChange="{{ setAq }}"></label><button class="b" onClick="{{ flipSort }}">{{ sortText }}</button><button class="b" onClick="{{ refreshLog }}">Actualiser</button><template data-if="canClear"><button class="b no" onClick="{{ clearLog }}">Vider</button></template></div>
+  <div class="w"><template data-for="kinds" data-as="p"><button class="b {{ p.st }}" aria-pressed="{{ p.on }}" onClick="{{ p.go }}">{{ p.n }}</button></template></div>
+  <template data-if="mailView">
+  <p class="m">Annonces seulement. « Reçu » : le serveur du destinataire a accepté le mail. Il peut quand même l'avoir classé dans les spams.</p>
+  <template data-if="mailErr"><p role="alert" style="color: var(--hot)">Les avis de remise n'ont pas pu être lus : {{ mailErr }}</p></template>
+  <div><template data-for="mails" data-as="m"><div style="border-top: 1px solid var(--ln); padding: 14px 0"><div class="w" style="justify-content: space-between"><div style="flex: 1 1 280px"><strong>{{ m.subject }}</strong><div>{{ m.sum }}</div><div class="m">{{ m.when }}. {{ m.by }}</div></div><template data-if="m.busy"><button class="b no" onClick="{{ m.stop }}">Arrêter l'envoi</button></template><button class="b" aria-expanded="{{ m.open }}" aria-label="{{ m.aria }}" onClick="{{ m.flip }}">{{ m.more }}</button><template data-if="m.idle"><button class="b" onClick="{{ m.del }}">Supprimer</button></template></div>
+    <template data-if="m.open"><div style="padding: 10px 0 0 18px"><template data-for="m.to" data-as="t"><div class="row" style="padding: 10px 0"><div style="flex: 1 1 260px"><strong>{{ t.name }}</strong> <span class="m">{{ t.mail }}</span></div><div style="flex: 1 1 260px; color: {{ t.col }}">{{ t.state }}<div class="m">{{ t.info }}</div></div></div></template></div></template>
+  </div></template></div>
+  <template data-if="noMails"><p>{{ noMailsText }}</p></template>
+  </template>
+  <template data-if="logView"><div><template data-for="log" data-as="a"><div class="row"><div style="flex: 1 1 280px"><strong>{{ a.text }}</strong><div class="m">{{ a.by }}</div></div><span class="m">{{ a.when }}</span><button class="b" onClick="{{ a.del }}">Supprimer</button></div></template></div>
+  <p class="m">{{ logCount }}</p><template data-if="logMore"><div><button class="b" onClick="{{ showMore }}">Afficher plus</button></div></template></template>
+</section>
+</template>
+
+<template data-if="v.settings">
+<div class="w"><h2 style="flex: 1 1 140px">Réglages</h2><button class="b go" onClick="{{ save }}">{{ saveText }}</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+  <aside class="card side" style="flex: 1 1 250px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+    <label><span class="m">Rechercher un réglage</span><input class="f" type="search" value="{{ sq }}" onChange="{{ setSq }}" placeholder="Ex. mot de passe, port"></label>
+    <div class="w"><button class="b" onClick="{{ open.about }}">À propos</button><button class="b" onClick="{{ open.customize }}">Messages</button><button class="b" onClick="{{ open.reference }}">Modèle par défaut</button><button class="b" onClick="{{ open.backups }}">Sauvegardes</button></div>
+    <template data-for="side" data-as="g">
+      <div style="display: flex; flex-direction: column; gap: 2px"><template data-if="g.head"><strong style="padding: 10px 12px 2px; color: var(--mut); font-size: 15px">{{ g.n }}</strong></template>
+      <template data-for="g.items" data-as="s"><button onClick="{{ s.go }}" aria-current="{{ s.cur }}" style="min-height: 44px; border: 0; border-radius: 10px; text-align: left; padding: 6px 12px; background: {{ s.bg }}; color: {{ s.fg }}">{{ s.n }}</button></template></div>
+    </template>
+  </aside>
+  <section id="reglage" class="card" style="flex: 999 1 460px; min-width: 0; scroll-margin-top: 16px">
+    <h2>{{ S.n }}</h2><p class="m" style="margin: 8px 0 16px; max-width: 68ch">{{ S.d }}</p>
+    <template data-if="S.mailTest"><div class="row"><div style="flex: 1 1 260px"><strong>Compte mail actuel</strong><p class="m" style="overflow-wrap: anywhere">{{ S.mailNow }}</p></div><div class="w"><button class="b bl" onClick="{{ open.mailSetup }}">Configurer le compte mail</button><button class="b" onClick="{{ open.testMail }}">Envoyer un mail d'essai</button></div></div></template>
+    
+    <template data-for="S.fields" data-as="f">
+      <div class="row" style="align-items: flex-start">
+        <div style="flex: 1 1 260px"><strong>{{ f.n }}</strong><p class="m">{{ f.h }}</p><p style="font-size: 14px; color: var(--hot)">{{ f.info }}</p></div>
+        <template data-if="f.isBool"><button class="b {{ f.st }}" role="switch" aria-checked="{{ f.on }}" aria-label="{{ f.n }}" onClick="{{ f.flip }}">{{ f.tx }}</button></template>
+        <template data-if="f.isText"><input class="f" type="{{ f.ty }}" aria-label="{{ f.n }}" value="{{ f.v }}" onChange="{{ f.set }}" placeholder="{{ f.ph }}" style="flex: 1 1 240px; max-width: 380px; margin-top: 0"></template>
+        <template data-if="f.isLogo"><div style="flex: 1 1 240px; max-width: 380px; display: flex; flex-direction: column; gap: 10px"><div style="display: flex; align-items: center; justify-content: center; min-height: 100px; padding: 14px; border-radius: 10px; border: 1px solid var(--bd); background: var(--bg); color: var(--mut)"><template data-if="f.src"><img src="{{ f.src }}" alt="Logo actuel" width="125" height="72" style="display: block; object-fit: contain"></template><template data-if="f.empty"><span>Aucun logo</span></template></div><div class="w"><button class="b" onClick="{{ f.pick }}">Choisir un logo</button><template data-if="f.src"><button class="b" onClick="{{ f.drop }}">Retirer</button></template><template data-if="f.changed"><button class="b" onClick="{{ f.undo }}">Annuler</button></template></div></div></template>
+        <template data-if="f.isSpan"><div class="w" style="flex: 1 1 240px; max-width: 380px"><template data-for="f.parts" data-as="q"><label style="flex: 1 1 90px"><span class="m">{{ q.n }}</span><input class="f" type="number" min="0" value="{{ q.v }}" onChange="{{ q.set }}"></label></template></div></template>
+        <template data-if="f.isPills"><div class="w" style="flex: 0 1 380px"><template data-for="f.pills" data-as="p"><button class="b {{ p.st }}" aria-pressed="{{ p.on }}" onClick="{{ p.go }}">{{ p.n }}</button></template></div></template>
+      </div>
+    </template>
+    <template data-if="S.mailTest"><div style="margin-top: 16px"><button class="b" aria-expanded="{{ S.advOn }}" onClick="{{ S.flipAdv }}">{{ S.advText }}</button></div></template>
+  </section>
+</div>
+</template>
+
+
+
+<template data-if="D.show">
+<div class="dlg" style="position: fixed; inset: 0; z-index: 9; background: rgba(10, 6, 16, .72); overflow-y: auto; padding: 5vh 16px">
+  <section role="dialog" aria-modal="true" aria-label="{{ D.title }}" class="{{ D.size }}" style="margin: 0 auto; background: var(--bg); border: 1px solid var(--bd); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <div class="w" style="justify-content: space-between; flex-wrap: nowrap"><h2>{{ D.title }}</h2><div class="w" style="flex-wrap: nowrap"><button class="b" aria-expanded="{{ helpOn }}" onClick="{{ flipHelp }}">Aide</button><button class="b" onClick="{{ D.close }}">Fermer</button></div></div>
+    <p class="m">{{ D.text }}</p><p role="alert" style="color: var(--hot)">{{ toast }}</p>
+    <div class="cols"><div class="flds"><template data-for="D.fields" data-as="f">
+      <div>
+        <strong>{{ f.n }}</strong><p class="m">{{ f.h }}</p>
+        <template data-if="f.isRich"><rich-text data-key="{{ f.key }}" vars="{{ f.vars }}" value="{{ f.v }}" onChange="{{ f.set }}"></rich-text></template>
+        <template data-if="f.isBool"><button class="b {{ f.st }}" role="switch" aria-checked="{{ f.on }}" aria-label="{{ f.n }}" onClick="{{ f.flip }}">{{ f.tx }}</button></template>
+        <template data-if="f.isText"><input class="f" type="{{ f.ty }}" aria-label="{{ f.n }}" value="{{ f.v }}" onChange="{{ f.set }}" placeholder="{{ f.ph }}"></template>
+        <template data-if="f.isArea"><textarea class="f" rows="6" aria-label="{{ f.n }}" value="{{ f.v }}" onChange="{{ f.set }}"></textarea></template>
+        <template data-if="f.isPills"><div class="w" style="margin-top: 6px"><template data-for="f.pills" data-as="p"><button class="b {{ p.st }}" aria-pressed="{{ p.on }}" onClick="{{ p.go }}">{{ p.n }}</button></template></div></template>
+        <template data-if="f.isAcc"><select class="f" aria-label="{{ f.n }}" value="{{ f.acc.v }}" onChange="{{ f.set }}"><template data-for="f.acc.list" data-as="u"><option value="{{ u.id }}" selected="{{ u.on }}">{{ u.n }}</option></template></select><p style="margin-top: 6px; font-size: 15px; color: {{ f.acc.col }}">{{ f.acc.note }}</p></template>
+      </div>
+    </template>
+    </div></div>
+    
+    <div class="rws"><template data-for="D.rows" data-as="r"><div class="row"><div style="flex: 1 1 240px"><strong>{{ r.n }}</strong><p class="m">{{ r.h }}</p></div><div class="w"><template data-for="r.acts" data-as="a"><button class="b" onClick="{{ a.go }}">{{ a.n }}</button></template></div></div></template></div>
+    <template data-if="D.link"><p><a href="{{ D.link }}" target="_blank" rel="noopener">{{ D.linkText }}</a></p></template>
+    <template data-if="D.mail"><mail-view html="{{ D.mail }}"></mail-view></template>
+    <template data-if="D.todo"><p role="status" style="color: var(--hot); font-weight: 600">{{ D.todo }}</p></template>
+    <div class="w"><template data-for="D.acts" data-as="a"><button class="{{ a.c }}" onClick="{{ a.go }}">{{ a.n }}</button></template></div>
+  </section>
+</div>
+</template>
+<template data-if="helpOn">
+<aside class="hlp" aria-label="Aide">
+  <div class="w" style="justify-content: space-between; flex-wrap: nowrap"><h2>Aide : {{ helpTitle }}</h2><button id="fermer-aide" class="b" onClick="{{ flipHelp }}">Fermer</button></div>
+  <help-view ids="{{ helpIds }}"></help-view>
+  <a href="/aide" target="_blank" rel="noopener">Voir toute l'aide</a>
+</aside>
+</template>
+</div>
+</template>
+<script src="/web/noms.js"></script><script src="/web/richtext.js"></script><script src="/web/socle.js"></script><script src="/web/admin.js"></script></body></html>

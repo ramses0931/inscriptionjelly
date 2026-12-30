@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Se connecter</title><link rel="icon" href="/web/logo.png"><link rel="stylesheet" href="/web/pages.css"></head>
+<body data-page="connexion"><div id="app"></div><noscript>Cette page a besoin de JavaScript.</noscript>
+<template id="tpl"><div class="k">
+<div class="top"><div class="band"><img src="/web/logo.png" alt="" width="125" height="72"><strong>{{ server }}</strong></div><h1>Se connecter</h1></div>
+<div class="in">
+  <template data-if="hasCard"><div class="rich" data-html="{{ card }}"></div></template>
+  <form onsubmit="{{ go }}">
+    <label for="user">Nom d'utilisateur<input id="user" autocomplete="username" autocapitalize="none" value="{{ user }}" onchange="{{ setUser }}"></label>
+    <label for="pass">Mot de passe<input id="pass" type="password" autocomplete="current-password" value="{{ pass }}" onchange="{{ setPass }}"></label>
+    <p class="err" role="alert">{{ error }}</p>
+    <button class="go" disabled="{{ busy }}">{{ label }}</button>
+  </form>
+  <button onclick="{{ reset }}">Mot de passe oublié</button>
+  <p class="ok" role="status">{{ note }}</p>
+</div>
+</div></template>
+<script src="/web/richtext.js"></script><script src="/web/socle.js"></script><script src="/web/pages.js"></script></body></html>

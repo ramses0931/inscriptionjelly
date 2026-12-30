@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Installation</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/web/pages.css"></head>
+<body><div id="app"></div><noscript>Cette page a besoin de JavaScript.</noscript>
+<template id="tpl"><div class="k">
+<div class="top"><div class="band"><template data-if="logoSrc"><img data-key="logo" src="{{ logoSrc }}" alt=""></template><template data-if="noLogo"><span data-key="vide"></span></template><strong>{{ server }}</strong></div><h1 id="titre" tabindex="-1">{{ title }}</h1></div>
+<div class="in">
+  <template data-if="num"><div><p class="q">Étape {{ num }} sur 5</p><div class="steps" aria-hidden="true"><template data-for="dots" data-as="d"><i class="{{ d.c }}"></i></template></div></div></template>
+  <p class="ok" role="status">{{ note }}</p>
+
+  <template data-if="sChoice"><div class="col" data-key="choix">
+    <p>Des sauvegardes sont présentes sur ce serveur. Tu peux en reprendre une ou tout configurer à neuf.</p>
+    <button class="go" onclick="{{ fresh }}" disabled="{{ busy }}">Nouvelle installation</button>
+    <form class="box" onsubmit="{{ goRestore }}">
+      <label for="save">Sauvegarde à reprendre<select id="save" value="{{ save }}" onchange="{{ setSave }}"><template data-for="backups" data-as="b"><option value="{{ b.v }}">{{ b.n }}</option></template></select></label>
+      <button disabled="{{ busy }}">{{ labelRestore }}</button>
+    </form>
+    <p class="err" role="alert">{{ error }}</p>
+  </div></template>
+
+  <template data-if="s1"><form data-key="1" onsubmit="{{ goJellyfin }}">
+    <p>Cet assistant prépare l'application en quelques minutes. Commence par la relier à ton serveur Jellyfin.</p>
+    <label for="ju">Adresse de Jellyfin sur ton réseau<input id="ju" inputmode="url" autocapitalize="none" placeholder="http://192.168.1.10:8096" value="{{ jellyfinURL }}" onchange="{{ setJellyfinURL }}"></label>
+    <label for="jn">Identifiant administrateur de Jellyfin<input id="jn" autocomplete="off" autocapitalize="none" value="{{ jellyfinUser }}" onchange="{{ setJellyfinUser }}"></label>
+    <label for="jp">Mot de passe<input id="jp" type="password" autocomplete="off" value="{{ tech }}" onchange="{{ setTech }}"></label>
+    <p class="q">L'application utilise ce compte pour gérer les autres. Le mieux est un compte administrateur réservé à cet usage. Son mot de passe est enregistré chiffré.</p>
+    <p class="err" role="alert">{{ error }}</p>
+    <button class="go" disabled="{{ busy }}">{{ label }}</button>
+  </form></template>
+
+  <template data-if="s2"><form data-key="2" onsubmit="{{ goGeneral }}">
+    <p>Nom affiché sur les pages et dans les mails : <strong>{{ serverName }}</strong>. Tu pourras le changer dans Réglages &gt; Général.</p>
+    <div class="box col"><p>Logo (en option)</p><button type="button" onclick="{{ pickLogo }}">{{ logoText }}</button><template data-if="logoSrc"><button type="button" onclick="{{ dropLogo }}">Retirer</button></template><p class="q">Il est mis à la bonne taille et affiché en haut des pages de l'application. Sans logo, seul le nom du serveur est affiché. Tu pourras le changer dans les réglages.</p></div>
+    <label for="pu">Adresse publique de cette application<input id="pu" inputmode="url" autocapitalize="none" placeholder="https://inscriptions.exemple.fr" value="{{ publicURL }}" onchange="{{ setPublicURL }}"></label>
+    <label for="pj">Adresse de Jellyfin pour tes utilisateurs<input id="pj" inputmode="url" autocapitalize="none" placeholder="https://jellyfin.exemple.fr" value="{{ jellyfinPublic }}" onchange="{{ setJellyfinPublic }}"></label>
+    <p class="q">Ces deux adresses servent aux liens des mails et des invitations.</p>
+    <p class="err" role="alert">{{ error }}</p>
+    <button class="go">Continuer</button><button type="button" onclick="{{ back }}">Retour</button>
+  </form></template>
+
+  <template data-if="s3"><form data-key="3" onsubmit="{{ goMail }}">
+    <label for="fm">Adresse d'expédition<input id="fm" type="email" autocomplete="off" placeholder="admin@exemple.fr" value="{{ fromMail }}" onchange="{{ setFromMail }}"></label>
+    <label for="sp">Mot de passe de cette adresse<input id="sp" type="password" autocomplete="off" value="{{ smtp }}" onchange="{{ setSmtp }}"></label>
+    <template data-if="provName"><div class="box" data-key="four"><strong>{{ provName }}</strong><p class="{{ provClass }}">{{ provHelp }}</p><template data-if="provLink"><a href="{{ provLink }}" target="_blank" rel="noopener">Créer le mot de passe d'application</a></template></div></template>
+    <template data-if="simple"><label for="ts" data-key="ts">Envoyer le mail d'essai à<input id="ts" type="email" autocomplete="email" placeholder="La même adresse" value="{{ to }}" onchange="{{ setTo }}"></label></template>
+    <template data-if="adv"><div class="col" data-key="adv" style="gap: 14px">
+    <label for="sh">Serveur d'envoi<input id="sh" autocapitalize="none" autocomplete="off" placeholder="smtp.exemple.fr" value="{{ smtpHost }}" onchange="{{ setSmtpHost }}"></label>
+    <div class="cols"><label for="se">Chiffrement<select id="se" value="{{ smtpEnc }}" onchange="{{ setEnc }}"><option value="ssl">SSL/TLS</option><option value="starttls">STARTTLS</option></select></label>
+    <label for="so">Port<input id="so" type="number" min="1" max="65535" value="{{ smtpPort }}" onchange="{{ setSmtpPort }}"></label></div>
+    <label for="su">Identifiant, s'il est différent de l'adresse<input id="su" autocapitalize="none" autocomplete="off" value="{{ smtpUser }}" onchange="{{ setSmtpUser }}"></label>
+    <div class="box col"><label for="to">Envoyer un mail d'essai à<input id="to" type="email" autocomplete="email" value="{{ to }}" onchange="{{ setTo }}"></label><button type="button" disabled="{{ busy }}" onclick="{{ tryMail }}">{{ labelMail }}</button><p class="ok" role="status">{{ sent }}</p></div></div></template>
+    <p class="err" role="alert">{{ error }}</p>
+    <button class="go" disabled="{{ busy }}">{{ labelSmtp }}</button><button type="button" onclick="{{ flipAdv }}">{{ advText }}</button><button type="button" onclick="{{ skipMail }}">Passer cette étape</button><button type="button" onclick="{{ back }}">Retour</button>
+    <p class="q">Sans cette étape, aucun mail ne part. Tu pourras la remplir plus tard dans les réglages.</p>
+  </form></template>
+
+  <template data-if="s4"><form data-key="4" onsubmit="{{ goEnd }}">
+    <fieldset><legend>Expiration automatique des comptes</legend><div class="cols">
+      <label for="ny">Années<input id="ny" type="number" min="0" max="50" value="{{ newYears }}" onchange="{{ setNewYears }}"></label>
+      <label for="nm">Mois<input id="nm" type="number" min="0" max="600" value="{{ newMonths }}" onchange="{{ setNewMonths }}"></label>
+      <label for="nd">Jours<input id="nd" type="number" min="0" max="10000" value="{{ newDays }}" onchange="{{ setNewDays }}"></label></div></fieldset>
+    <p class="q">{{ spanText }}</p>
+    <template data-if="hasLate"><p class="box warn">{{ lateText }}</p></template>
+    <fieldset class="col"><legend>Modèle par défaut des nouveaux comptes</legend>
+      <p class="q">Un nouveau compte a les mêmes bibliothèques, les mêmes droits et la même interface Jellyfin que le compte modèle. Lui n'expire jamais.</p>
+      <template data-if="hasModels"><label class="pick"><input type="radio" name="kind" checked="{{ isOld }}" onchange="{{ setKindOld }}">Prendre un compte existant</label><label class="pick"><input type="radio" name="kind" checked="{{ isNew }}" onchange="{{ setKindNew }}">Créer un compte modèle</label></template></fieldset>
+    <template data-if="isNew"><div class="box col" data-key="new">
+      <label for="rn">Nom du compte<input id="rn" autocomplete="off" autocapitalize="none" value="{{ refName }}" onchange="{{ setRefName }}"></label>
+      <template data-if="hasLibs"><fieldset class="col"><legend>Bibliothèques</legend><template data-for="libs" data-as="l"><label class="pick"><input type="checkbox" checked="{{ l.on }}" onchange="{{ l.flip }}">{{ l.n }}</label></template></fieldset></template>
+      <template data-if="manyAdmins"><label for="li">Même interface que l'administrateur<select id="li" value="{{ like }}" onchange="{{ setLike }}"><template data-for="admins" data-as="a"><option value="{{ a.ID }}" selected="{{ a.on }}">{{ a.Name }}</option></template></select></label></template>
+      <p class="q">Interface Jellyfin de l'administrateur {{ face }}, droits en lecture seule : regarder, sans télécharger, supprimer ni modifier. Ce compte est créé désactivé : personne ne peut se connecter avec.</p></div></template>
+    <template data-if="isOld"><div class="box col" data-key="old">
+      <label for="mo">Mêmes droits et même interface que<select id="mo" value="{{ model }}" onchange="{{ setModel }}"><option value="">Choisis un compte</option><template data-for="models" data-as="m"><option value="{{ m.ID }}" selected="{{ m.on }}">{{ m.Name }}</option></template></select></label>
+      <p id="resume" class="{{ rightsClass }}">{{ rights }}</p>
+      <p class="q">Les administrateurs ne sont pas proposés.</p></div></template>
+    <p class="err" role="alert">{{ error }}</p>
+    <button class="go" disabled="{{ busy }}">{{ labelEnd }}</button><button type="button" disabled="{{ busy }}" onclick="{{ back }}">Retour</button>
+  </form></template>
+
+  <template data-if="s5"><div class="col" data-key="5">
+    <p>{{ doneText }}</p>
+    <template data-if="hasSum"><dl class="box"><template data-for="sum" data-as="l"><div class="rule"><dt class="q">{{ l.n }}</dt><dd>{{ l.v }}</dd></div></template></dl></template>
+    <a class="go" href="/connexion">Se connecter</a>
+  </div></template>
+</div>
+</div></template>
+<script src="/web/richtext.js"></script><script src="/web/socle.js"></script><script src="/web/installation.js"></script></body></html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mon compte</title><link rel="icon" href="/web/logo.png"><link rel="stylesheet" href="/web/pages.css"></head>
+<body data-page="mon-compte"><div id="app"></div><noscript>Cette page a besoin de JavaScript.</noscript>
+<template id="tpl"><div class="k dark">
+<div class="top"><div class="band"><img src="/web/logo.png" alt="" width="125" height="72"><strong>{{ server }}</strong></div><div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px"><h1 style="font-size: 32px">{{ hello }}</h1><button style="border: 0; color: #04202c; text-decoration: underline; padding: 0" onclick="{{ logout }}">Se déconnecter</button></div></div>
+<div class="in">
+  <p class="ok" role="status">{{ note }}</p>
+  <template data-if="ready">
+  <template data-if="admin"><a href="/">Ouvrir l'administration</a></template>
+  <template data-if="hasCard"><section class="s rich" data-html="{{ card }}"></section></template>
+  <section class="s"><div style="font: 600 44px/1 'Familjen Grotesk', Figtree, system-ui, sans-serif">{{ big }}</div><p>{{ small }}</p></section>
+  <section class="s"><h2>Moyens de contact</h2>
+    <p style="overflow-wrap: anywhere"><strong>E-mail</strong> {{ cur }}</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px"><button onclick="{{ openEdit }}" aria-expanded="{{ edit }}">Modifier</button><template data-if="hasMail"><button role="switch" aria-checked="{{ on }}" onclick="{{ flip }}" style="background: {{ bg }}; color: {{ fg }}">{{ use }}</button></template></div>
+    <template data-if="edit"><form onsubmit="{{ saveMail }}"><label>Nouvelle adresse<input type="email" autocomplete="email" value="{{ mail }}" onchange="{{ setMail }}"></label><label>Mot de passe actuel<input type="password" autocomplete="current-password" value="{{ mp }}" onchange="{{ setMp }}"></label><button>Enregistrer l'adresse</button></form></template>
+    <p class="err" role="alert">{{ merr }}</p>
+  </section>
+  <section class="s"><h2>Changer le mot de passe</h2><form onsubmit="{{ change }}">
+    <label>Mot de passe actuel<input type="password" autocomplete="current-password" value="{{ p0 }}" onchange="{{ s0 }}"></label>
+    <label>Nouveau mot de passe<input type="password" autocomplete="new-password" value="{{ p1 }}" onchange="{{ s1 }}"></label>
+    <label>Confirmer<input type="password" autocomplete="new-password" value="{{ p2 }}" onchange="{{ s2 }}"></label>
+    <p class="err" role="alert">{{ error }}</p><button>Changer le mot de passe</button></form>
+  </section>
+  </template>
+</div>
+</div></template>
+<script src="/web/richtext.js"></script><script src="/web/socle.js"></script><script src="/web/pages.js"></script></body></html>

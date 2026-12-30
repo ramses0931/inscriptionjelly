@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Créer un compte</title><link rel="icon" href="/web/logo.png"><link rel="stylesheet" href="/web/pages.css"></head>
+<body data-page="invitation"><div id="app"></div><noscript>Cette page a besoin de JavaScript.</noscript>
+<template id="tpl"><div class="k">
+<div class="top"><div class="band"><img src="/web/logo.png" alt="" width="125" height="72"><strong>{{ server }}</strong></div><h1>Créer un compte</h1><p style="margin-top: 8px">{{ help }}</p></div>
+<template data-if="form"><div class="in">
+  <template data-if="hasCard"><div class="rich" data-html="{{ card }}"></div></template>
+  <form onsubmit="{{ submit }}">
+    <label for="nom">Nom d'utilisateur<input id="nom" autocomplete="username" maxlength="50" value="{{ name }}" onchange="{{ setName }}"></label>
+    <label for="mail">Adresse e-mail<input id="mail" type="email" autocomplete="email" value="{{ mail }}" onchange="{{ setMail }}" readonly="{{ lock }}"></label>
+    <template data-if="fixed"><p class="q" style="margin-top: -10px">Adresse de ton invitation, elle ne peut pas être modifiée.</p></template>
+    <label for="mdp">Mot de passe<input id="mdp" type="password" autocomplete="new-password" value="{{ pw }}" onchange="{{ setPw }}"></label>
+    <label for="mdp2">Confirmer le mot de passe<input id="mdp2" type="password" autocomplete="new-password" value="{{ pw2 }}" onchange="{{ setPw2 }}"></label>
+    <div class="box"><strong>Règles du mot de passe</strong><template data-for="rules" data-as="r"><div class="rule" style="color: {{ r.c }}"><span>{{ r.n }}</span><span>{{ r.s }}</span></div></template></div>
+    <template data-if="end"><p class="q">{{ end }}</p></template>
+    <p class="err" role="alert">{{ error }}</p>
+    <button class="go" disabled="{{ busy }}">{{ label }}</button>
+  </form>
+</div></template>
+<template data-if="bad"><div class="in"><h2>Invitation non valable</h2><p>{{ bad }}</p></div></template>
+<template data-if="done"><div class="in"><h2>Compte créé, {{ name }}</h2><p>{{ doneText }}</p>
+  <template data-if="hasDoneCard"><div class="rich" data-html="{{ doneCard }}"></div></template>
+  <p class="ok" role="status">{{ info }}</p>
+  <template data-if="jellyfin"><a class="go" href="{{ jellyfin }}">Ouvrir {{ server }}</a></template>
+</div></template>
+</div></template>
+<script src="/web/richtext.js"></script><script src="/web/socle.js"></script><script src="/web/pages.js"></script></body></html>

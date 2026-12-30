@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nouveau mot de passe</title><link rel="icon" href="/web/logo.png"><link rel="stylesheet" href="/web/pages.css"></head>
+<body data-page="reinitialiser"><div id="app"></div><noscript>Cette page a besoin de JavaScript.</noscript>
+<template id="tpl"><div class="k">
+<div class="top"><div class="band"><img src="/web/logo.png" alt="" width="125" height="72"><strong>{{ server }}</strong></div><h1>Nouveau mot de passe</h1></div>
+<template data-if="form"><div class="in"><form onsubmit="{{ submit }}">
+  <label for="mdp">Mot de passe<input id="mdp" type="password" autocomplete="new-password" value="{{ pw }}" onchange="{{ setPw }}"></label>
+  <label for="mdp2">Confirmer le mot de passe<input id="mdp2" type="password" autocomplete="new-password" value="{{ pw2 }}" onchange="{{ setPw2 }}"></label>
+  <div class="box"><strong>Règles du mot de passe</strong><template data-for="rules" data-as="r"><div class="rule" style="color: {{ r.c }}"><span>{{ r.n }}</span><span>{{ r.s }}</span></div></template></div>
+  <p class="err" role="alert">{{ error }}</p><button class="go">Enregistrer</button></form><a href="/mot-de-passe-oublie">Demander un nouveau lien</a>
+</div></template>
+<template data-if="done"><div class="in"><h2>Mot de passe enregistré</h2><p>Tu peux maintenant te connecter avec ton nouveau mot de passe.</p><a class="go" href="{{ jellyfin }}">Ouvrir Jellyfin</a></div></template>
+</div></template>
+<script src="/web/richtext.js"></script><script src="/web/socle.js"></script><script src="/web/pages.js"></script></body></html>

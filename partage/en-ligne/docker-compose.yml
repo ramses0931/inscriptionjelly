@@ -1,0 +1,35 @@
+name: inscriptionjelly
+
+services:
+  inscriptionjelly:
+    image: ramses0931/inscriptionjelly:latest
+    # Télécharge la dernière version à chaque « Action > Créer ».
+    pull_policy: always
+    container_name: inscriptionjelly
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Paris
+      DATA: /projet/data
+    ports:
+      # À gauche, le port sur le NAS : change-le s'il est déjà pris. Ne change pas 8058 à droite.
+      - "8056:8058"
+    volumes:
+      # Le dossier « data », créé tout seul à côté de ce fichier, contiendra toutes tes données.
+      - .:/projet
+    # En cas de « permission denied » : enlève le # et mets les numéros de ton utilisateur.
+    # user: "1026:100"
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "/inscriptions", "sante"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 60s

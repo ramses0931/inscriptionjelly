@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mot de passe oublié</title><link rel="icon" href="/web/logo.png"><link rel="stylesheet" href="/web/pages.css"></head>
+<body data-page="oubli"><div id="app"></div><noscript>Cette page a besoin de JavaScript.</noscript>
+<template id="tpl"><div class="k">
+<div class="top"><div class="band"><img src="/web/logo.png" alt="" width="125" height="72"><strong>{{ server }}</strong></div><h1>Mot de passe oublié</h1></div>
+<template data-if="form"><div class="in"><p>Écris l'adresse mail de ton compte. Tu recevras un lien pour choisir un nouveau mot de passe.</p>
+  <form onsubmit="{{ submit }}" novalidate>
+    <label for="mail">Adresse mail<input id="mail" type="email" autocomplete="email" autocapitalize="none" value="{{ mail }}" onchange="{{ setMail }}"></label>
+    <p class="err" role="alert">{{ error }}</p>
+    <button class="go" disabled="{{ busy }}">{{ label }}</button>
+  </form>
+</div></template>
+<template data-if="done"><div class="in" role="status"><h2>Regarde tes mails</h2><p>Si un compte utilise l'adresse <strong>{{ mail }}</strong>, un mail vient de partir. Son lien est valable 30 minutes.</p><p class="q">Rien reçu après quelques minutes ? Regarde dans les spams et vérifie l'adresse.</p><button onclick="{{ again }}">Essayer une autre adresse</button></div></template>
+</div></template>
+<script src="/web/richtext.js"></script><script src="/web/socle.js"></script><script src="/web/pages.js"></script></body></html>

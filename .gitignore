@@ -1,0 +1,12 @@
+# Données, clés et sauvegardes : jamais en ligne
+data/
+import/
+*.bin
+etat.json
+.env
+
+# Fichiers fabriqués
+*.exe
+*.zip
+*.tar.gz
+/inscriptions
