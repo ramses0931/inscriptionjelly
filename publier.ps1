@@ -20,7 +20,7 @@ else {
   $s = Read-Host '  Jeton' -AsSecureString
 }
 $p = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)
-try { [Runtime.InteropServices.Marshal]::PtrToStringBSTR($p) | & $exe $zip $Image $v partage\en-ligne\presentation.md partage\en-ligne\docker-compose.yml | Tee-Object -FilePath $Journal; $ok = $LASTEXITCODE -eq 0 } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p); Remove-Item $exe -ErrorAction SilentlyContinue }
+try { [Runtime.InteropServices.Marshal]::PtrToStringBSTR($p) | & $exe $zip $Image $v partage\en-ligne\presentation.md docker-compose.yml | Tee-Object -FilePath $Journal; $ok = $LASTEXITCODE -eq 0 } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p); Remove-Item $exe -ErrorAction SilentlyContinue }
 if ($ok -and -not $connu) {
   New-Item -ItemType Directory -Force (Split-Path $garde) | Out-Null
   [IO.File]::WriteAllText($garde, ($s | ConvertFrom-SecureString)); 'Jeton enregistré, chiffré.' | Tee-Object -FilePath $Journal -Append
